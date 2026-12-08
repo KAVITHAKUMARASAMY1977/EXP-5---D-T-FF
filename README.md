@@ -16,9 +16,64 @@ Q(next) = T ⊕ Q   (Q(next) = Q if T = 0, Q(next) = Q' if T = 1)
 
 ## Design / RTL Program
 
+module dff ( input wire clk, // clock input wire rst, // asynchronous active-high reset input wire D, // data
+input output reg Q // output ); always @(posedge clk or posedge rst) begin if (rst) Q <= 1'b0; else Q <= D;
+end endmodule
+module tff ( input wire clk, // clock input wire rst, // asynchronous active-high reset input wire T, // toggle
+input output reg Q // output ); always @(posedge clk or posedge rst) begin if (rst) Q <= 1'b0; else if (T) Q <=
+~Q; else Q <= Q; end endmodule
 ## Testbench Program
 
-
+// gedit tb6.v
+ 
+module tb6;
+    reg  clk, rst, sin;
+    wire sout;
+    wire [3:0] Q;
+ 
+    // Instantiate the shift register
+    shift_reg uut (
+        .clk(clk),
+        .rst(rst),
+        .sin(sin),
+        .sout(sout),
+        .Q(Q)
+    );
+ 
+    // ---- Clock generation: 10 time-unit period ----
+    initial clk = 0;
+    always #5 clk = ~clk;
+ 
+    initial begin
+        // ---- VCD dump setup ----
+        $dumpfile("shift_reg.vcd");   // name of the VCD file to be generated
+        $dumpvars(0, tb6);              // dump all signals in this testbench hierarchy
+ 
+        $monitor("Time=%0t rst=%b clk=%b sin=%b | Q=%b sout=%b",
+                  $time, rst, clk, sin, Q, sout);
+ 
+        // ---- Apply asynchronous reset ----
+        rst = 1; sin = 0;
+        #7  rst = 0;
+ 
+        // ---- Serially shift in the bit pattern 1 0 1 1 ----
+        @(negedge clk); sin = 1;
+        @(negedge clk); sin = 0;
+        @(negedge clk); sin = 1;
+        @(negedge clk); sin = 1;
+ 
+        // ---- Hold sin = 0 and observe the pattern shift out ----
+        @(negedge clk); sin = 0;
+        @(negedge clk);
+        @(negedge clk);
+ 
+        // ---- Apply reset again mid-simulation ----
+        @(negedge clk); rst = 1;
+        @(negedge clk); rst = 0; sin = 1;
+ 
+        #20 $finish;
+    end
+endmodule
 
 ## Truth Table
 
@@ -79,6 +134,9 @@ The design was compiled and simulated using Synopsys VCS, and the functionality 
 
 **## Output**
 
+<img width="1227" height="690" alt="Screenshot 2026-12-08 113859" src="https://github.com/user-attachments/assets/46ebb804-1957-4479-bff9-c1974938ad62" />
+
+<img width="1227" height="687" alt="Screenshot 2026-12-08 113926" src="https://github.com/user-attachments/assets/cab899fa-91d6-4962-bf9c-3a07ac7ca314" />
 
 ## Viva-Voce Questions
 
